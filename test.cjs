@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');
+const {parseMachine,simulate,convertNfaToDfa}=require('./engine');
+const dfa={mode:'DFA',states:'e o',alphabet:'0 1',start:'e',accept:'e',transitions:'e 0 e\ne 1 o\no 0 o\no 1 e'};
+assert.equal(simulate(parseMachine(dfa),'101').accepted,true);
+const nfa={mode:'NFA',states:'s a f',alphabet:'0 1',start:'s',accept:'f',transitions:'s ε a\na 0 a\na 0 f\nf 1 f'};
+assert.equal(simulate(parseMachine(nfa),'0').accepted,true);
+const converted=convertNfaToDfa(parseMachine(nfa));assert.ok(converted.states.includes('D0'));assert.equal(simulate(parseMachine({...converted,mode:'DFA'}),'0').accepted,true);
+const pda={mode:'DPDA',states:'q f',alphabet:'( ) $',start:'q',accept:'f',stackAlphabet:'Z A',stackStart:'Z',transitions:'q ( Z q AZ\nq ( A q AA\nq ) A q ε\nq $ Z f Z'};
+assert.equal(simulate(parseMachine(pda),'()$').accepted,true);assert.equal(simulate(parseMachine(pda),'(()$').accepted,false);
+const npda={mode:'NPDA',states:'s a f',alphabet:'0 1',start:'s',accept:'f',stackAlphabet:'Z',stackStart:'Z',transitions:'s 0 Z s Z\ns 0 Z a Z\na 1 Z f Z'};
+assert.equal(simulate(parseMachine(npda),'01').accepted,true);
+const tm={mode:'TM',states:'scan done',alphabet:'1',start:'scan',accept:'done',blank:'_',maxSteps:'20',transitions:'scan 1 scan 1 R\nscan _ done 1 S'};
+const tr=simulate(parseMachine(tm),'111');assert.equal(tr.accepted,true);assert.match(tr.steps.at(-1).configuration,/tape=.*1/);
+assert.throws(()=>parseMachine({...dfa,transitions:'e 0 o'}),/exactly one/);
+assert.throws(()=>parseMachine({...pda,mode:'DPDA',transitions:pda.transitions+'\nq ε Z f Z'}),/DPDA conflict/);
+console.log('AutomataLab expanded checks passed.');
